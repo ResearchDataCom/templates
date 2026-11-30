@@ -18,11 +18,13 @@ repos:
         stages: [commit-msg]
 
   # Check shell scripts, limiting output to errors and warnings.
+  # Exclude scripts that are themselves templated by cookiecutter.
   - repo: https://github.com/koalaman/shellcheck-precommit
     rev: 99470f5e12208ff0fb17ab81c3c494f7620a1d8d  # frozen: v0.11.0
     hooks:
       - id: shellcheck
         args: ["--severity=warning"]
+        exclude: docker-template/.*
 
   # Check GitHub Actions workflows.
   - repo: https://github.com/rhysd/actionlint
