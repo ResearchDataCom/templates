@@ -1,0 +1,6 @@
+/* Make tooltips follow the background color mode. */
+.tippy-box {
+    background-color:var(--pst-color-surface);
+    color:var(--pst-color-text-base);
+    border: 1px solid var(--pst-color-border);
+}

@@ -47,6 +47,7 @@ repos:
         language: unsupported
         entry: pinact run -u --min-age 7
         pass_filenames: false
+        stages: [pre-commit]
 
   # Check Python syntax/style.
   - repo: https://github.com/pycqa/flake8

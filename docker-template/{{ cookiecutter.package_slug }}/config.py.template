@@ -1,0 +1,32 @@
+"""Configure the Flask app from environment variables.
+
+This uses {py:method}`flask.Config.from_prefixed_env`, so relevant
+environment variables must have names prefixed with `FLASK_`, e.g., an
+environment variable named `FLASK_SERVER_NAME` will set `SERVER_NAME`.
+Values must be valid JSON.
+
+"""
+
+from os import path
+
+from flask import Config
+
+try:
+    HAS_DOTENV = True
+    from dotenv import load_dotenv
+except ImportError:
+    HAS_DOTENV = False
+
+# Optionally, load environment variables from a file using
+# python-dotenv (https://github.com/theskumar/python-dotenv).
+if HAS_DOTENV:
+    basedir = path.abspath(path.dirname(__file__))
+    load_dotenv(path.join(basedir, ".env"))
+
+_config = Config(root_path=".")
+_config.from_prefixed_env()
+locals().update(_config)
+
+# Local Variables:
+# mode: python
+# End:

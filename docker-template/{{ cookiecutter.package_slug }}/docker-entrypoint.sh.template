@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+if ((BASH_VERSINFO[0] < 3))
+then
+    echo "This script requires Bash version 3 or newer."
+    exit 1
+fi
+set -Eeuo pipefail
+shopt -s nullglob
+
+
+# Read the contents of a file into the given environment variable.
+#
+# Provide the filename in an environment variable of the same name
+# plus the suffix "_FILE".  Strip trailing newlines, and replace any
+# existing value.  Ignore the file if it is not readable.
+function file_env() {
+    if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+        echo "Usage: file_env VARIABLE [DEFAULT]" >&2
+        return 2
+    fi
+    local _varname="${1}"
+    local _default="${2-}"
+
+    # Set the default value.
+    if ! declare -p "${_varname}" > /dev/null 2>&1; then
+        export "${_varname}"="${_default}"
+    fi
+
+    # Replace any existing value with the file's contents.
+    local _filename="${_varname}_FILE"
+    local _content
+    if [ -r "${!_filename-}" ]; then
+        _content=$(< "${!_filename}")
+        export "${_varname}"="${_content}"
+    fi
+}
+
+
+# Configure the run-time environment.
+function docker_setup_env() {
+    file_env FLASK_SECRET_KEY dev
+{{ if env.version|split(".")[0?] == "1" then null else ( -}}
+
+    # Automated database migrations require version 2 or newer.
+    flask db upgrade head
+{{ ) end -}}
+}
+
+
+# Skip the entry point when sourced from another script;
+# cf. https://stackoverflow.com/a/28776166.
+if ! (return 0 2>/dev/null); then
+    # When the first argument is a flag, assume it is for the app.
+    if [ "${1:0:1}" = '-' ]; then
+        set -- gunicorn
+    fi
+
+    # Skip the run-time environment setup when running other commands.
+    if [ "$1" = gunicorn ]; then
+        docker_setup_env
+        exec "$@"
+    fi
+    exec "$@"
+fi
