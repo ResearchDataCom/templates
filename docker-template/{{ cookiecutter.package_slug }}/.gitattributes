@@ -1,0 +1,5 @@
+# Customize/override GitHub's syntax highlighting;
+# cf. https://github.com/github-linguist/linguist/blob/main/docs/overrides.md,
+# https://github.com/github-linguist/linguist/blob/main/vendor/README.md.
+/Dockerfile*.template  linguist-language=Dockerfile
+/*.sh.template         linguist-language=Shell

@@ -1,0 +1,48 @@
+# Install run-time dependencies, and then drop root privileges to
+# hinder container escapes.
+FROM python:3.13
+SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
+RUN <<EOF
+    groupadd -g 1000 app
+    useradd -m -g 1000 -u 1000 app
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        xmlsec1 \
+    ;
+    apt-get distclean
+EOF
+ENV PATH=/home/app/.local/bin:$PATH
+WORKDIR /home/app
+USER 1000:1000
+
+# Install the product from a private repository on GitHub.
+# Authenticate using an access token provided by the builder via
+# Docker Secrets.  Requires BuildKit, which sets $BUILDARCH and
+# $BUILDVARIANT.
+ARG BUILDARCH
+ARG BUILDVARIANT
+RUN --mount=type=secret,id=GH_TOKEN,uid=1000 <<EOF
+    GH_TOKEN="$(cat /run/secrets/GH_TOKEN)"; export GH_TOKEN
+    mkdir -p .local/bin
+    curl -L "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_${BUILDARCH}${BUILDVARIANT}.tar.gz" \
+        | tar -C .local/bin --strip-components=2 --wildcards -xzf - "*/bin/gh"
+    gh auth setup-git
+{{ "{{" }} if .version then ( -{{ "}}" }}
+    gh release -R {{ cookiecutter.source_url }}.git download "v{{ "{{" }} .version {{ "}}" }}" -p "*.whl" -p requirements.txt
+    echo "{{ cookiecutter.package_slug }} @ file://localhost$(pwd)/$(echo *.whl) --hash=sha256:$(cat *.whl | openssl sha256 | cut -d ' ' -f 2)" >> requirements.txt
+{{ "{{" }} ) else ( -{{ "}}" }}
+    echo "{{ cookiecutter.package_slug }} @ git+{{ cookiecutter.source_url }}.git@{{ "{{" }} env.version {{ "}}" }}" > requirements.txt
+{{ "{{" }} ) end -{{ "}}" }}
+    pip install --no-cache-dir pip-with-requires-python
+    pip install --no-cache-dir setuptools
+    pip install --no-cache-dir -r requirements.txt
+    rm -rf .local/bin/gh .config .gitconfig *.whl requirements.txt .cache
+EOF
+
+# Set up the container's entry point.
+ENV FLASK_APP={{ cookiecutter.project_slug }}.app
+COPY --chown=1000:1000 config.py config.py
+COPY --chown=0:0 --chmod=755 docker-entrypoint.sh /usr/local/bin/
+ENTRYPOINT ["docker-entrypoint.sh"]
+EXPOSE 8080
+CMD ["gunicorn", "-b0.0.0.0:8080", "{{ cookiecutter.project_slug }}.wsgi:app"]

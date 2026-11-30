@@ -1,0 +1,16 @@
+{
+    "project_slug": "docker_template",
+    "project_description": "Succinctly explain what this does.",
+    "maintainers": "Matthew X. Economou <meconomou@researchdata.us> (@rdctmeconomou)",
+    "repo_base_url": "https://github.com/ResearchDataCom",
+    "project_name": "{{ cookiecutter.project_slug.replace('_', ' ').title() }} Container Images",
+    "package_slug": "{{ cookiecutter.project_slug.replace('_', '-') }}",
+    "repo_url": "{{ cookiecutter.repo_base_url }}/{{ cookiecutter.package_slug }}-docker",
+    "source_url": "{{ cookiecutter.repo_base_url }}/{{ cookiecutter.package_slug }}",
+    "_copy_without_render": [
+        ".github/workflows/ci.yaml",
+        ".gitignore",
+        "docker-entrypoint.sh.template"
+    ],
+    "__destination_only": ""
+}
