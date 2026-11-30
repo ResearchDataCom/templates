@@ -4,6 +4,7 @@ import json
 import os
 import tomllib
 from pathlib import Path
+from typing import Sequence
 
 import sphinx_book_theme
 
@@ -230,14 +231,32 @@ html_theme_options = {
 """  # noqa: B950
 
 html_title = f"{project}"
-"""The title for HTML documentation;
-cf. <inv:sphinx:std:confval#html_title>.
+"""The title for HTML documentation.
+
+For more information, refer to <inv:sphinx:std:confval#html_title>.
 
 """
 
 html_favicon = "_static/favicon-32x32.png"
 
-html_static_path = ["_static"]
+html_static_path: list[str] = ["_static"]
+"""The location of custom static web content.
+
+Paths are relative to the directory containing this file.  For more
+information, refer to <inv:sphinx:std:confval#html_static_path>.
+
+"""
+
+html_css_files: Sequence[str | tuple[str, dict[str, str]]] = ["tippy.css"]
+"""Cascading Style Sheets (CSS) to load in addition to the default.
+
+[tippy.css](github:docs/_static/tippy.css)
+: Make tooltips follow the background color mode.
+
+Paths are relative to the output's `_static` directory.  For more
+information, refer to <inv:sphinx:std:confval#html_css_files>.
+
+"""
 
 html_sidebars = {
     "**": [
