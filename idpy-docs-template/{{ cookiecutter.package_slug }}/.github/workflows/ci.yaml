@@ -32,7 +32,7 @@ jobs:
         run: make html
 
       - name: Upload documentation artifacts
-        uses: actions/upload-pages-artifact@v3 
+        uses: actions/upload-pages-artifact@v3
         with:
           name: documentation
           path: build/html/
