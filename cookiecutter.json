@@ -5,6 +5,11 @@
             "title": "Basic",
             "description": "A minimalist collection of versioned files"
         },
+        "idpy-docs-template": {
+            "path": "idpy-docs-template",
+            "title": "Identity Python (IdPy) Documentation",
+            "description": "Versioned documentation for IdPy projects"
+        },
         "javascript-template": {
             "path": "javascript-template",
             "title": "JavaScript",
