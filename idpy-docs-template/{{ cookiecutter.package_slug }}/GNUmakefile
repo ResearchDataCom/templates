@@ -79,7 +79,7 @@ venv .venv:
 
 # Set up the development environment.
 setup $(EGG_NAME).egg-info: pyproject.toml .venv
-	. .venv/bin/activate; python -m pip install -e .[dev,test]
+	. .venv/bin/activate; python -m pip install -e .[dev]
 	touch $(EGG_NAME).egg-info
 	-rm -f .egg-info
 
@@ -126,8 +126,8 @@ docs: | $(EGG_NAME).egg-info
 		cp build/conf.py docs/conf.py; \
 		cp build/versions.html docs/_templates/versions.html; \
 		for l in $$(jq -r --arg v $$v '.[$$v][]' build/versions.json); do \
-			env CURRENT_VERSION=$$v CURRENT_LANGUAGE=$$l \
-				sphinx-build -M html docs build -D language=$$l; \
+			env CURRENT_VERSION=$$v \
+				sphinx-build -M html docs build \
 			mkdir -p build/docs/$$v; \
 			mv build/html build/docs/$$v/$$l; \
 		done; \
