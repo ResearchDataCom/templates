@@ -31,27 +31,26 @@ $(shell $(PYTHON) -c "import sys;print('{}.{}'.format(*sys.version_info[:2]))")
 # Use these tools from the development environment, if available.
 PRE_COMMIT  = $(call venvsearch,pre-commit)
 SPHINXBUILD = $(call venvsearch,sphinx-build)
+SPHINXINTL  = $(call venvsearch,sphinx-intl)
 TOMLQ       = $(call venvsearch,tomlq)
+TWINE       = $(call venvsearch,twine)
+YQ          = $(call venvsearch,yq)
+
 
 # Get the Python egg name.  This kludge assumes package names are
 # always in kebab-case, but the Right Way requires understanding of
 # pip's or setuptools' internals.
 EGG_NAME = $(shell $(TOMLQ) -r '.project.name|split("-")|join("_")' pyproject.toml)
 
+# Prepare these translations of the documentation.
+TRANSLATIONS =
+
+# Configure Flask-Migrate to generate a database schema revision
+# automatically by default.
 
 # Configure Sphinx, optionally from an environment variable.
 SPHINXOPTS ?=
 
-# List in-use pre-commit hooks.
-PRE_COMMIT_HOOKS = \
-$(addprefix .git/hooks/, \
-	$(shell \
-		$(YQ) -r ".repos[].hooks[].stages | .[]?" .pre-commit-config.yaml \
-			2>/dev/null \
-		| sort -u \
-	) \
-	pre-commit \
-)
 
 # When adding an alias for a build artifact, add it to this list; cf.
 # https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html.
@@ -61,14 +60,17 @@ $(addprefix .git/hooks/, \
 	clean \
 	docs \
 	docsclean \
+	flask \
 	gettext \
 	html \
-	pre-commit \
+	locale \
+	locales \
 	setup \
 	venv \
 
 # Set the default target when running `make`.
-all: .html
+all: html
+
 
 # Create the development environment.
 venv .venv:
@@ -79,14 +81,19 @@ venv .venv:
 
 # Set up the development environment.
 setup $(EGG_NAME).egg-info: pyproject.toml .venv
-	. .venv/bin/activate; python -m pip install -e .[dev]
+	. .venv/bin/activate; python -m pip install -e .[dev,test]
 	touch $(EGG_NAME).egg-info
 	-rm -f .egg-info
+
 
 # Route these targets to Sphinx using its "make mode" option.
 gettext html: | $(EGG_NAME).egg-info
 	$(SPHINXBUILD) -M $@ docs build $(SPHINXOPTS) $(O)
 
+# Prepare or update message catalogs for translation.
+locale locales: $(addprefix docs/_locales/, $(TRANSLATIONS))
+docs/_locales/%: gettext | $(EGG_NAME).egg-info
+	$(SPHINXINTL) -c docs/conf.py update -p build -l $*
 
 # Build the documentation.
 docs: | $(EGG_NAME).egg-info
@@ -106,6 +113,16 @@ docs: | $(EGG_NAME).egg-info
 	mkdir -p build/docs
 	cat /dev/null > build/versions.txt
 	VERSIONS=$$(git tag | sort -r); \
+	for v in $$VERSIONS; do \
+		TRANSLATIONS=$$( \
+			echo en; \
+			git ls-tree -r --name-only $$v docs/_locales \
+			| xargs -n 1 basename \
+			| grep -v '^.gitignore$$' \
+		); \
+		echo { \"$$v\": $$(echo "$$TRANSLATIONS" | jq -cRn '[inputs]') } \
+		>> build/versions.txt; \
+	done
 	LATEST_VERSION=$$(git tag | sort -r | head -1); \
 	sed -e s/LATEST_VERSION/$$LATEST_VERSION/ \
 		docs/.index.html > build/docs/index.html
@@ -126,8 +143,8 @@ docs: | $(EGG_NAME).egg-info
 		cp build/conf.py docs/conf.py; \
 		cp build/versions.html docs/_templates/versions.html; \
 		for l in $$(jq -r --arg v $$v '.[$$v][]' build/versions.json); do \
-			env CURRENT_VERSION=$$v \
-				sphinx-build -M html docs build \
+			env CURRENT_VERSION=$$v CURRENT_LANGUAGE=$$l \
+				sphinx-build -M html docs build -D language=$$l; \
 			mkdir -p build/docs/$$v; \
 			mv build/html build/docs/$$v/$$l; \
 		done; \
@@ -141,7 +158,7 @@ docsclean:
 
 
 # Remove build artifacts and reset the development environment.
-clean: docsclean
+clean: docsclean distclean
 	rm -rf build* .coverage cov_* .pytest_cache .venv* $(PRE_COMMIT_HOOKS)
 	find . -type d -name __pycache__ -print | xargs rm -rf
 	find . -type d -name \*.egg-info -print | xargs rm -rf
