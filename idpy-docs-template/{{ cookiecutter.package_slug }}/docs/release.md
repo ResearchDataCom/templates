@@ -5,7 +5,7 @@
 ## <x.y.z> — <YYYY-MM-DD>
 
 ### Security
-- <Fix, with GHSA/CVE link>
+% TODO
 
 ### Breaking changes and upgrade steps
 - <What changed> → <what operators must do>

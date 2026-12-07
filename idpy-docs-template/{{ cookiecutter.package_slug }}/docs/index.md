@@ -56,36 +56,6 @@ Learn More
 
 ---
 
-## What it's for
-
-% TODO
-
-## What it isn't
-
-% TODO
-
-## Status
-
-% TODO
-
-## Standard Implemented
-
-% TODO
-
-##  How it fits with other IdentityPython projects
-
-% TODO
-
-## Install
-
-% TODO
-
-
-
-
-
-
-
 % TODO
 
 ```{toctree}
@@ -98,15 +68,6 @@ release
 ```{toctree}
 :hidden:
 :caption: How-to guide
-
-steps
-configuration
-
-```
-```{toctree}
-:hidden:
-
-design
 
 ```
 

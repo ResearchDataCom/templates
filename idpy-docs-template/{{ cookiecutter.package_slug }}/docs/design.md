@@ -1,3 +1,0 @@
-# Design and architecture
-
-% TODO

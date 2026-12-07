@@ -33,8 +33,6 @@ PRE_COMMIT  = $(call venvsearch,pre-commit)
 SPHINXBUILD = $(call venvsearch,sphinx-build)
 SPHINXINTL  = $(call venvsearch,sphinx-intl)
 TOMLQ       = $(call venvsearch,tomlq)
-TWINE       = $(call venvsearch,twine)
-YQ          = $(call venvsearch,yq)
 
 
 # Get the Python egg name.  This kludge assumes package names are
@@ -81,7 +79,7 @@ venv .venv:
 
 # Set up the development environment.
 setup $(EGG_NAME).egg-info: pyproject.toml .venv
-	. .venv/bin/activate; python -m pip install -e .[dev,test]
+	. .venv/bin/activate; python -m pip install -e .[dev]
 	touch $(EGG_NAME).egg-info
 	-rm -f .egg-info
 
@@ -94,6 +92,7 @@ gettext html: | $(EGG_NAME).egg-info
 locale locales: $(addprefix docs/_locales/, $(TRANSLATIONS))
 docs/_locales/%: gettext | $(EGG_NAME).egg-info
 	$(SPHINXINTL) -c docs/conf.py update -p build -l $*
+
 
 # Build the documentation.
 docs: | $(EGG_NAME).egg-info
@@ -110,20 +109,22 @@ docs: | $(EGG_NAME).egg-info
 		|| git branch $$lb $$rb; \
 	done
 # Generate the index.
+
 	mkdir -p build/docs
-	cat /dev/null > build/versions.txt
-	VERSIONS=$$(git tag | sort -r); \
+	: > build/versions.txt
+	VERSIONS=$$(git tag --sort=-v:refname); \
 	for v in $$VERSIONS; do \
+		git cat-file -e refs/tags/$$v:docs/conf.py 2>/dev/null || continue; \
 		TRANSLATIONS=$$( \
 			echo en; \
-			git ls-tree -r --name-only $$v docs/_locales \
-			| xargs -n 1 basename \
+			git ls-tree -r --name-only refs/tags/$$v docs/_locales \
+			| xargs -r -n 1 basename \
 			| grep -v '^.gitignore$$' \
 		); \
 		echo { \"$$v\": $$(echo "$$TRANSLATIONS" | jq -cRn '[inputs]') } \
 		>> build/versions.txt; \
 	done
-	LATEST_VERSION=$$(git tag | sort -r | head -1); \
+	LATEST_VERSION=$$(head -1 build/versions.txt | jq -r 'keys[0]'); \
 	sed -e s/LATEST_VERSION/$$LATEST_VERSION/ \
 		docs/.index.html > build/docs/index.html
 	cat build/versions.txt | jq -s add > build/versions.json
@@ -135,18 +136,24 @@ docs: | $(EGG_NAME).egg-info
 	cp build/versions.json docs/conf.py docs/_templates/versions.html \
 		$(TMP)/build
 # Build the documentation for each translation of each version.
+	# Build the documentation for each translation of each version.
 	set -eux; \
 	. .venv/bin/activate; \
 	cd $(TMP); \
 	for v in $$(jq -r 'keys[]' build/versions.json); do \
-		env GIT_WORK_TREE=$(TMP) git checkout -f $$v; \
+		env GIT_WORK_TREE=$(TMP) git checkout -f refs/tags/$$v; \
+		mkdir -p docs/_templates; \
 		cp build/conf.py docs/conf.py; \
 		cp build/versions.html docs/_templates/versions.html; \
 		for l in $$(jq -r --arg v $$v '.[$$v][]' build/versions.json); do \
-			env CURRENT_VERSION=$$v CURRENT_LANGUAGE=$$l \
-				sphinx-build -M html docs build -D language=$$l; \
-			mkdir -p build/docs/$$v; \
-			mv build/html build/docs/$$v/$$l; \
+			rm -rf build/html build/doctrees; \
+			if env CURRENT_VERSION=$$v CURRENT_LANGUAGE=$$l \
+				sphinx-build -M html docs build -D language=$$l; then \
+				mkdir -p build/docs/$$v; \
+				mv build/html build/docs/$$v/$$l; \
+			else \
+				echo "SKIPPING $$v/$$l: sphinx-build failed"; \
+			fi; \
 		done; \
 	done
 	(cd $(TMP)/build; tar cf - docs) | (cd build; tar xf -)
@@ -158,7 +165,7 @@ docsclean:
 
 
 # Remove build artifacts and reset the development environment.
-clean: docsclean distclean
+clean: docsclean
 	rm -rf build* .coverage cov_* .pytest_cache .venv* $(PRE_COMMIT_HOOKS)
 	find . -type d -name __pycache__ -print | xargs rm -rf
 	find . -type d -name \*.egg-info -print | xargs rm -rf

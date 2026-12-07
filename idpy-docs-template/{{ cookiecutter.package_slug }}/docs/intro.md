@@ -2,7 +2,7 @@
 
 % TODO
 
-## Before yoy start
+## Before you start
 
 % TODO
 
