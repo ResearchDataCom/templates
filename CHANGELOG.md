@@ -1,3 +1,14 @@
+## v2.2.0 (2026-12-08)
+
+### Bug Fixes
+
+- limit commitizen and pinact pre-commit hooks to specific stages
+- **basic-template**: remove references to non-existent Sphinx documentation components
+
+### New Features
+
+- **docker-template**: define a Docker Official Images-style container image
+
 ## v2.1.0 (2026-10-05)
 
 ### Bug Fixes
