@@ -1,5 +1,7 @@
 """Configure Sphinx."""
 
+import configparser
+import re
 import json
 import os
 import tomllib
@@ -7,15 +9,65 @@ from pathlib import Path
 
 import sphinx_book_theme
 
-__metadata__ = tomllib.load(
-    (Path(__file__).parent / ".." / "pyproject.toml").open("rb")
-)
-"""Configure Sphinx from dynamically loaded project metadata."""
 
-project = __metadata__["project"]["name"]
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _read_name():
+    """Find the project name in pyproject.toml, setup.cfg or setup.py."""
+    pyproject = ROOT / "pyproject.toml"
+    if pyproject.exists():
+        with pyproject.open("rb") as f:
+            data = tomllib.load(f)
+        meta = data.get("project") or data.get("tool", {}).get("poetry", {})
+        if meta.get("name"):
+            return meta["name"]
+
+    setup_cfg = ROOT / "setup.cfg"
+    if setup_cfg.exists():
+        cfg = configparser.ConfigParser()
+        cfg.read(setup_cfg)
+        name = cfg.get("metadata", "name", fallback=None)
+        if name:
+            return name
+
+    setup_py = ROOT / "setup.py"
+    if setup_py.exists():
+        m = re.search(r"name\s*=\s*['\"]([^'\"]+)['\"]", setup_py.read_text())
+        if m:
+            return m.group(1)
+
+    return ROOT.name
+
+
+def _read_release():
+    """Prefer the tag being built, then fall back to the metadata files."""
+    tag = os.environ.get("CURRENT_VERSION")
+    if tag:
+        return tag.lstrip("v")
+
+    pyproject = ROOT / "pyproject.toml"
+    if pyproject.exists():
+        with pyproject.open("rb") as f:
+            meta = tomllib.load(f).get("project", {})
+        if meta.get("version"):
+            return meta["version"]
+
+    setup_cfg = ROOT / "setup.cfg"
+    if setup_cfg.exists():
+        cfg = configparser.ConfigParser()
+        cfg.read(setup_cfg)
+        version = cfg.get("metadata", "version", fallback="")
+        if version and not version.startswith(("attr:", "file:")):
+            return version
+
+    return "0.0.0"
+
+"""Configure Sphinx from dynamically loaded project metadata."""
+project = _read_name()
 """The project name."""
 
-release = __metadata__["project"]["version"]
+release = _read_release()
 """The full version number, including the patch level (X.Y.Z)."""
 
 version = ".".join(release.split(".")[0:2])
