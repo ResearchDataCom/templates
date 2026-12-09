@@ -1,15 +1,19 @@
-
 ---
 name: Continuous Integration
 
-# Trigger manually, on pushes to any branch, or on pull requests.
 on:
   workflow_dispatch:
   push:
   pull_request:
+  release:
+    types: [released]
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
 
 jobs:
   docs:
@@ -19,28 +23,46 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
+
       - name: Set up documentation dependencies
         run: make setup
 
       - name: Build documentation
+        if: github.event_name != 'release'
         run: make html
 
+      - name: Build documentation (all versions)
+        if: github.event_name == 'release'
+        run: make docs
+
+      - name: Verify the multi-version build
+        if: github.event_name == 'release'
+        run: |
+          git tag | wc -l
+          ls build/docs
+          test -f build/docs/index.html
+          test -d "build/docs/${{ github.event.release.tag_name }}"
+
       - name: Upload documentation artifacts
+        if: github.event_name == 'release'
         uses: actions/upload-pages-artifact@v3
         with:
           name: documentation
-          path: build/html/
+          path: build/docs/
 
   gh-pages:
     name: Publish Documentation to GitHub Pages
     needs: docs
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
 
     permissions:
