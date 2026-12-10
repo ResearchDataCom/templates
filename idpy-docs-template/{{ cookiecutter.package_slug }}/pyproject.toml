@@ -22,7 +22,6 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = [
-
     # https://github.com/executablebooks/mdit-py-plugins/pull/65
     "mdit-py-plugins>0.3.4",
     "myst-parser[linkify,rtd]",
@@ -45,30 +44,6 @@ dev = [
 [project.readme]
 file = "README.md"
 content-type = "text/markdown"
-
-[tool.commitizen]
-bump_message = "bump: release version $new_version"
-name = "cz_conventional_commits"
-tag_format = "v$version"
-version_scheme = "semver2"
-version_provider = "pep621"
-update_changelog_on_bump = true
-
-[tool.commitizen.change_type_map]
-build = "Build System"
-chore = "Miscellaneous"
-ci = "CI/CD Workflow"
-docs = "Documentation"
-feat = "New Features"
-fix = "Bug Fixes"
-perf = "Performance Improvements"
-refactor = "Refactoring"
-style = "Style"
-test = "Testing"
-
-[tool.isort]
-profile = "black"
-skip_gitignore = true
 
 [tool.setuptools]
 packages = []

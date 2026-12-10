@@ -58,7 +58,6 @@ SPHINXOPTS ?=
 	clean \
 	docs \
 	docsclean \
-	flask \
 	gettext \
 	html \
 	locale \
