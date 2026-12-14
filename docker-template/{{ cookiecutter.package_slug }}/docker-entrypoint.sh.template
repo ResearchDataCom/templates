@@ -52,7 +52,7 @@ function docker_setup_env() {
 if ! (return 0 2>/dev/null); then
     # When the first argument is a flag, assume it is for the app.
     if [ "${1:0:1}" = '-' ]; then
-        set -- gunicorn
+        set -- gunicorn "$@"
     fi
 
     # Skip the run-time environment setup when running other commands.
