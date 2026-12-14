@@ -58,7 +58,6 @@ if ! (return 0 2>/dev/null); then
     # Skip the run-time environment setup when running other commands.
     if [ "$1" = gunicorn ]; then
         docker_setup_env
-        exec "$@"
     fi
     exec "$@"
 fi
