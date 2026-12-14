@@ -1,3 +1,14 @@
+## v2.2.1 (2026-12-14)
+
+### Bug Fixes
+
+- **docker-template**: amend the original command instead of completely resetting it
+- run publish jobs only when cz-bump's released output is literally 'true'
+
+### Refactoring
+
+- **docker-template**: simplify control flow by eliding the duplicate command exec
+
 ## v2.2.0 (2026-12-08)
 
 ### Bug Fixes
