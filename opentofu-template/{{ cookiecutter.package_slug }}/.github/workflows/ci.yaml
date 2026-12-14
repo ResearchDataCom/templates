@@ -42,7 +42,7 @@ jobs:
   github:
     needs:
       - release
-    if: needs.release.outputs.released
+    if: needs.release.outputs.released == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -55,7 +55,7 @@ jobs:
   docs:
     needs:
       - release
-    if: needs.release.outputs.released
+    if: needs.release.outputs.released == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: ResearchDataCom/actions/sphinx-build@c8de3159ea271cafcebcd6c3414a64d4b9a26c78 # v4.0.0
@@ -64,7 +64,7 @@ jobs:
     needs:
       - release
       - docs
-    if: needs.release.outputs.released
+    if: needs.release.outputs.released == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-latest

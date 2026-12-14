@@ -41,7 +41,7 @@ jobs:
   github:
     needs:
       - release
-    if: needs.release.outputs.released
+    if: needs.release.outputs.released == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-latest
